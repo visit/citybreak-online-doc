@@ -30,7 +30,7 @@ Logs a person in with the code and userName from a booking's My Page link, and r
 
 ## Session API
 
-Returns the session key of the current visitor as a JSON string. The session key is the channel name used by the [booking events](https://visit.github.io/citybreak-online-doc/#booking_events).
+Returns the session key of the current visitor as a JSON string. It is not the channel name of the [booking events](https://visit.github.io/citybreak-online-doc/#booking_events); see that section for the channel name.
 
 ``
 //[online-host]/[culture]/session
