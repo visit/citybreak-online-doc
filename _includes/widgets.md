@@ -283,25 +283,38 @@ _Note: `citybreak_basket_widget_display` is an optional trigger._
 
 Citybreak Online publishes an event whenever something is booked in a widget, so your CMS page can react to it - for example to refresh your own basket indicator, or to pass the booking on to another system.
 
-These are **not** DOM events. They are published on the [Broadcast Channel API](https://developer.mozilla.org/en-US/docs/Web/API/Broadcast_Channel_API), using the visitor's session key as the channel name.
+These are **not** DOM events. They are published on the [Broadcast Channel API](https://developer.mozilla.org/en-US/docs/Web/API/Broadcast_Channel_API), on a channel named after the guide and language:
 
-Fetch the session key from the session API, then subscribe to the channel:
+``
+cb-[guide id]-[language]-[culture]
+``
+
+- **guide id**: the numeric id of the guide, as in the guide's widget URLs (`//[online-host]/123456789/en/en-GB/...`).
+- **language** and **culture**: the language and culture the widgets are loaded for, as in the same URLs. The culture is written with a lowercase language and an uppercase region (`en-GB`, `en-US`), even if the URL uses lowercase. When the URL has only one code, use it for both.
+
+| Widgets loaded from | Channel name |
+|---------------------------------------------|----------------------------|
+| `//[online-host]/123456789/en/en-GB/...`     | `cb-123456789-en-en-GB`    |
+| `//[online-host]/123456789/en/en-us/...`     | `cb-123456789-en-en-US`    |
+| `//[online-host]/123456789/sv/...`           | `cb-123456789-sv-sv`       |
+
+If the guide runs on its own domain and the URLs don't show these values, read the name from the page instead: once the basket widget has loaded, it carries the channel name in its `broadcast-channel` attribute.
+
+Subscribe to the channel:
 
 ```html
 Booking events example:
 
 <script type="text/javascript">
-     fetch('//[online-host]/[culture]/session', { credentials: 'include' })
-         .then(function (response) { return response.json(); })
-         .then(function (sessionKey) {
-             var channel = new BroadcastChannel(sessionKey);
+     var channel = new BroadcastChannel('cb-123456789-en-en-GB');
+     // or, once the basket widget has loaded:
+     // var channel = new BroadcastChannel(document.querySelector('basket-widget').getAttribute('broadcast-channel'));
 
-             channel.onmessage = function (message) {
-                 if (message.data.key === 'cb-basket-update') {
-                     // the basket changed: read it again
-                 }
-             };
-         });
+     channel.onmessage = function (message) {
+         if (message.data.key === 'cb-basket-update') {
+             // the basket changed: read it again
+         }
+     };
 </script>
 ```
 
@@ -313,5 +326,7 @@ Every message is an object with a `key` (the event name) and a `data` object.
 | cb-booked         | addedIdInBasket   | A product was booked in a product widget and added to the basket. The booking flow widget sends only cb-basket-update. |
 
 **FYI:**
-- The session key is per visitor. Fetch it with `credentials: 'include'` so the session cookie is sent along.
+- The channel name is the same for every visitor of a guide and language.
+- If a guide moves to a new version of Citybreak Online, its channel name can change. The basket widget's `broadcast-channel` attribute always has the current name.
+- Earlier versions of this page used the session key from the [session API](https://visit.github.io/citybreak-online-doc/#session-api) as the channel name. Widgets no longer publish on that channel.
 - The Broadcast Channel API is same-origin only. Widgets publish their events in your page, so your page receives them whichever domain the guide is on. Events from the guide's own pages reach only listeners on the guide's domain.
